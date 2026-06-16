@@ -1,0 +1,329 @@
+// =================================================================
+// poke-tcg — schema Prisma
+// 7 entidades centrais conforme wiki/database/modelo-de-dados.md
+// =================================================================
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm, unaccent]
+}
+
+// =================================================================
+// Enums
+// =================================================================
+
+enum Language {
+  EN
+  PT
+  JA
+  ES
+  FR
+  DE
+  IT
+  KO
+  ZH
+}
+
+enum Region {
+  US
+  EU
+  JP
+  BR
+  KR
+  CN
+  INTL
+}
+
+enum Supertype {
+  Pokemon
+  Trainer
+  Energy
+}
+
+enum Treatment {
+  normal
+  reverse_holo
+  holo
+  full_art
+  alt_art
+  special_illustration
+  gold
+  jumbo
+  stamped
+}
+
+enum Finish {
+  matte
+  glossy
+  textured
+}
+
+enum Condition {
+  NM
+  LP
+  MP
+  HP
+  DMG
+}
+
+enum PriceSource {
+  tcgplayer
+  cardmarket
+  liga_pokemon
+  card_universe
+  cardrush
+  yuyutei
+}
+
+enum Currency {
+  USD
+  EUR
+  BRL
+  JPY
+}
+
+enum WishlistPriority {
+  low
+  med
+  high
+}
+
+enum PlanTier {
+  free
+  premium
+}
+
+enum GradeCompany {
+  PSA
+  CGC
+  BGS
+}
+
+// =================================================================
+// Catálogo (Set, Card, CardVariant, PriceSnapshot)
+// =================================================================
+
+model Set {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  language      Language
+  region        Region
+  releaseDate   DateTime @map("release_date")
+  totalCards    Int      @map("total_cards")
+  symbolUrl     String?  @map("symbol_url")
+  logoUrl       String?  @map("logo_url")
+  externalIds   Json     @default("{}") @map("external_ids")
+  parentSetId   String?  @map("parent_set_id")
+
+  parent     Set?  @relation("SetParent", fields: [parentSetId], references: [id])
+  regionalVersions Set[] @relation("SetParent")
+  cards      Card[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([language])
+  @@index([region])
+  @@index([releaseDate])
+  @@map("sets")
+}
+
+model Card {
+  id              String    @id @default(cuid())
+  setId           String    @map("set_id")
+  number          String
+  name            String
+  nameNormalized  String    @map("name_normalized") // lowercase + sem acentos pra busca
+  supertype       Supertype
+  subtypes        String[]  @default([])
+  types           String[]  @default([])
+  hp              Int?
+  rarity          String?   // string livre; mapeada pra Treatment via sync
+  rarityOrder     Int       @default(0) @map("rarity_order")
+  artist          String?
+  flavorText      String?   @map("flavor_text") @db.Text
+  imageSmall      String?   @map("image_small")
+  imageLarge      String?   @map("image_large")
+  pokedexNumber   Int?      @map("pokedex_number")
+
+  set      Set           @relation(fields: [setId], references: [id], onDelete: Cascade)
+  variants CardVariant[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([setId, number])
+  @@index([nameNormalized])  // gin_trgm criado via migration manual
+  @@index([pokedexNumber])
+  @@map("cards")
+}
+
+model CardVariant {
+  id               String    @id @default(cuid())
+  cardId           String    @map("card_id")
+  treatment        Treatment
+  isFirstEdition   Boolean   @default(false) @map("is_first_edition")
+  finish           Finish?
+  imageUrlOverride String?   @map("image_url_override")
+
+  card           Card            @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  priceSnapshots PriceSnapshot[]
+  userCardCopies UserCardCopy[]
+  wishlistItems  WishlistItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([cardId, treatment, isFirstEdition])
+  @@index([cardId])
+  @@map("card_variants")
+}
+
+model PriceSnapshot {
+  id            String      @id @default(cuid())
+  cardVariantId String      @map("card_variant_id")
+  source        PriceSource
+  currency      Currency
+  market        Decimal?    @db.Decimal(12, 2)
+  low           Decimal?    @db.Decimal(12, 2)
+  mid           Decimal?    @db.Decimal(12, 2)
+  high          Decimal?    @db.Decimal(12, 2)
+  capturedAt    DateTime    @map("captured_at")
+  rawPayload    Json        @default("{}") @map("raw_payload")
+
+  cardVariant CardVariant @relation(fields: [cardVariantId], references: [id], onDelete: Cascade)
+
+  @@index([cardVariantId, source, capturedAt(sort: Desc)])
+  @@index([capturedAt])
+  @@map("price_snapshots")
+}
+
+// =================================================================
+// Usuário e Auth.js v5 (adapter Prisma)
+// =================================================================
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  emailVerified         DateTime? @map("email_verified")
+  name                  String?
+  username              String?   @unique
+  image                 String?
+  preferredLanguage     Language    @default(PT) @map("preferred_language")
+  preferredCurrency     Currency    @default(BRL) @map("preferred_currency")
+  preferredPriceSource  PriceSource @default(liga_pokemon) @map("preferred_price_source")
+  planTier              PlanTier    @default(free) @map("plan_tier")
+  isPublic              Boolean     @default(false) @map("is_public")
+  onboardingCompletedAt DateTime?   @map("onboarding_completed_at")
+
+  accounts     Account[]
+  sessions     Session[]
+  cardCopies   UserCardCopy[]
+  wishlistItems WishlistItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// =================================================================
+// Coleção do usuário
+// =================================================================
+
+model UserCardCopy {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  cardVariantId    String    @map("card_variant_id")
+  quantity         Int       @default(1)
+  condition        Condition @default(NM)
+  languageOverride Language? @map("language_override")
+  isGraded         Boolean   @default(false) @map("is_graded")
+  gradeCompany     GradeCompany? @map("grade_company")
+  gradeScore       Decimal?  @db.Decimal(4, 1) @map("grade_score")
+  acquiredAt       DateTime? @map("acquired_at")
+  acquiredPrice    Decimal?  @db.Decimal(12, 2) @map("acquired_price")
+  acquiredCurrency Currency? @map("acquired_currency")
+  forTrade         Boolean   @default(false) @map("for_trade")
+  notes            String?   @db.Text
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardVariant CardVariant @relation(fields: [cardVariantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([userId, cardVariantId])
+  @@index([forTrade])
+  @@map("user_card_copies")
+}
+
+model WishlistItem {
+  id                  String           @id @default(cuid())
+  userId              String           @map("user_id")
+  cardVariantId       String           @map("card_variant_id")
+  priority            WishlistPriority @default(med)
+  acceptsAnyVariant   Boolean          @default(false) @map("accepts_any_variant")
+  maxPrice            Decimal?         @db.Decimal(12, 2) @map("max_price")
+  maxPriceCurrency    Currency?        @map("max_price_currency")
+  notes               String?          @db.Text
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardVariant CardVariant @relation(fields: [cardVariantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, cardVariantId])
+  @@index([userId])
+  @@index([priority])
+  @@map("wishlist_items")
+}

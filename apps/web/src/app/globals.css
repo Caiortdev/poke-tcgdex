@@ -1,0 +1,112 @@
+/* ============================================================
+   poké·tcg — Design Tokens (Tailwind CSS 4)
+   ============================================================ */
+
+@import "tailwindcss";
+
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Semantic palette (light) ---- */
+:root {
+  --paper:        #F4F2ED;
+  --surface:      #FFFFFF;
+  --surface-2:    #FAF8F4;
+  --ink:          #1A1613;
+  --ink-soft:     #6D655B;
+  --ink-faint:    #A79E93;
+  --line:         #E7E2D9;
+  --line-strong:  #D8D1C5;
+
+  --red:          #EE1515;
+  --red-deep:     #C20E0E;
+  --red-soft:     #FCEAEA;
+
+  --gold:         #B98C36;
+  --gold-soft:    #F6EEDC;
+
+  --green:        #2E9E6B;
+  --green-soft:   #E6F4EC;
+
+  --shadow:        rgba(26,22,19,.10);
+  --shadow-strong: rgba(26,22,19,.16);
+}
+
+/* ---- Semantic palette (dark) ---- */
+.dark {
+  --paper:        #141110;
+  --surface:      #1D1916;
+  --surface-2:    #241F1B;
+  --ink:          #F5F1EA;
+  --ink-soft:     #B0A89D;
+  --ink-faint:    #79716A;
+  --line:         #2E2823;
+  --line-strong:  #3B342D;
+
+  --red:          #FF4338;
+  --red-deep:     #FF6A5C;
+  --red-soft:     #2C1714;
+
+  --gold:         #DDB668;
+  --gold-soft:    #2A2317;
+
+  --green:        #43B97F;
+  --green-soft:   #16271E;
+
+  --shadow:        rgba(0,0,0,.40);
+  --shadow-strong: rgba(0,0,0,.55);
+}
+
+@theme inline {
+  --color-paper:       var(--paper);
+  --color-surface:     var(--surface);
+  --color-surface-2:   var(--surface-2);
+  --color-ink:         var(--ink);
+  --color-ink-soft:    var(--ink-soft);
+  --color-ink-faint:   var(--ink-faint);
+  --color-line:        var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-red:         var(--red);
+  --color-red-deep:    var(--red-deep);
+  --color-red-soft:    var(--red-soft);
+  --color-gold:        var(--gold);
+  --color-gold-soft:   var(--gold-soft);
+  --color-green:       var(--green);
+  --color-green-soft:  var(--green-soft);
+
+  --font-display: var(--font-display-next), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    var(--font-sans-next), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    var(--font-mono-next), ui-monospace, monospace;
+
+  --radius-chip:  8px;
+  --radius-input: 11px;
+  --radius-card:  18px;
+  --radius-panel: 22px;
+}
+
+/* Pokémon type dot colors */
+:root {
+  --type-fire:     #E8603C;
+  --type-water:    #4F91D6;
+  --type-grass:    #5FB35A;
+  --type-electric: #E6B92E;
+  --type-psychic:  #C85AA8;
+  --type-normal:   #9A8F82;
+  --type-dark:     #6E5AA0;
+  --type-dragon:   #5A6FD6;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Keyframes ---- */
+@keyframes pokespin  { to { transform: rotate(360deg); } }
+@keyframes holoshift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes sheetIn   { from { transform: translateY(16px); } to { transform: translateY(0); } }
+@keyframes screenIn  { from { transform: translateY(8px); }  to { transform: translateY(0); } }

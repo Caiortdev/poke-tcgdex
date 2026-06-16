@@ -1,0 +1,36 @@
+{
+  "name": "poke-tcg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pokédex de cartas Pokémon TCG focada no colecionador brasileiro",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter=./apps/* dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:worker": "pnpm --filter worker dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @poke-tcg/db generate",
+    "db:migrate": "pnpm --filter @poke-tcg/db migrate",
+    "db:trgm": "pnpm --filter @poke-tcg/db trgm",
+    "db:setup": "pnpm --filter @poke-tcg/db bootstrap",
+    "db:studio": "pnpm --filter @poke-tcg/db studio",
+    "db:seed": "pnpm --filter @poke-tcg/db seed",
+    "docker:up": "docker compose -f docker/docker-compose.dev.yml up -d",
+    "docker:down": "docker compose -f docker/docker-compose.dev.yml down",
+    "docker:logs": "docker compose -f docker/docker-compose.dev.yml logs -f"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "ioredis": "5.4.1"
+    }
+  }
+}
